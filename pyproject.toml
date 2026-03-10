@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openclaw-feishu-sync"
+version = "0.1.0"
+description = "Sync OpenClaw agent config and soul files to Feishu Wiki"
+requires-python = ">=3.11"
+dependencies = [
+    "lark-oapi>=1.0.0",
+    "typer>=0.9.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+openclaw-feishu = "openclaw_feishu_sync.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/openclaw_feishu_sync"]
