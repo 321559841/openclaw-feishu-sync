@@ -9,7 +9,6 @@ from datetime import datetime, timezone
 from .config import AgentInfo, OpenClawConfig
 from .feishu_api import FeishuAPI
 from .markdown_to_feishu_blocks import (
-    _callout_block,
     _divider_block,
     _heading_block,
     _text_block,

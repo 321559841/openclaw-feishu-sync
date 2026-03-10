@@ -189,17 +189,6 @@ def _code_block(code: str, language: str = "") -> dict[str, Any]:
     }
 
 
-def _callout_block(text: str, emoji_id: str = "bulb") -> dict[str, Any]:
-    """Create a callout block."""
-    return {
-        "block_type": 17,
-        "callout": {
-            "elements": _parse_inline(text),
-            "emoji_id": emoji_id,
-        },
-    }
-
-
 def _divider_block() -> dict[str, Any]:
     """Create a divider block."""
     return {
@@ -209,8 +198,29 @@ def _divider_block() -> dict[str, Any]:
 
 
 def _quote_block(text: str) -> dict[str, Any]:
-    """Create a quote container using callout (Feishu has no native quote block)."""
-    return _callout_block(text, emoji_id="speech_balloon")
+    """Create a quote as italic text with "❝" prefix.
+
+    Feishu's callout (type 17) and quote_container (type 34) are container
+    blocks that require multi-step creation.  To keep the flat-batch
+    architecture simple, we render blockquotes as styled paragraphs.
+    """
+    elements = [_text_element("❝ ", italic=True)]
+    elements.extend(
+        _text_element(
+            e["text_run"]["content"],
+            bold=e["text_run"]["text_element_style"].get("bold", False),
+            italic=True,
+            inline_code=e["text_run"]["text_element_style"].get("inline_code", False),
+            strikethrough=e["text_run"]["text_element_style"].get("strikethrough", False),
+            link=e["text_run"]["text_element_style"].get("link", {}).get("url"),
+        )
+        for e in _parse_inline(text)
+        if "text_run" in e
+    )
+    return {
+        "block_type": 2,
+        "text": {"elements": elements},
+    }
 
 
 def markdown_to_feishu_blocks(md: str) -> list[dict[str, Any]]:

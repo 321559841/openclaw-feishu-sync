@@ -9,6 +9,8 @@ import time
 from typing import Any
 
 import lark_oapi as lark
+from lark_oapi.core.enum import AccessTokenType
+from lark_oapi.core.model.base_request import BaseRequest
 
 MAX_RETRY = 3
 RETRY_BASE_WAIT = 2.0
@@ -70,21 +72,22 @@ class FeishuAPI:
         for attempt in range(MAX_RETRY):
             try:
                 builder = (
-                    lark.RawRequest.builder()
+                    BaseRequest.builder()
                     .http_method(http_method)
                     .uri(uri)
+                    .token_types({AccessTokenType.TENANT})
                 )
                 if body is not None:
                     builder = builder.body(body)
                 if query_params:
-                    for k, v in query_params.items():
-                        builder = builder.add_query(k, v)
+                    queries = [(k, v) for k, v in query_params.items()]
+                    builder = builder.queries(queries)
 
                 request = builder.build()
-                response: lark.RawResponse = self.client.request(request)
+                response = self.client.request(request)
                 self._last_call_time = time.time()
 
-                resp_data = json.loads(response.content)
+                resp_data = json.loads(response.raw.content)
                 code = resp_data.get("code", -1)
 
                 if code == 0:

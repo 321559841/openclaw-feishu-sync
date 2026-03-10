@@ -38,9 +38,13 @@ def _build_models_blocks(
     blocks.append(_heading_block(1, "Models"))
     blocks.append(_divider_block())
 
+    # Collect all known full model IDs from providers
+    known_ids: set[str] = set()
+
     for provider in config.providers:
         for model in provider.models:
             full_id = f"{provider.key}/{model.id}"
+            known_ids.add(full_id)
             roles = _determine_roles(full_id, config)
 
             # Find agents using this model
@@ -65,6 +69,35 @@ def _build_models_blocks(
             if using_agents:
                 blocks.append(_text_block(f"**Used By:** {', '.join(using_agents)}"))
             blocks.append(_divider_block())
+
+    # Add referenced models not in any provider (e.g. built-in Anthropic models)
+    referenced: set[str] = set()
+    if config.default_model:
+        referenced.add(config.default_model)
+    referenced.update(config.fallback_models)
+    if config.subagent_model:
+        referenced.add(config.subagent_model)
+    for agent in config.agents:
+        if agent.model:
+            referenced.add(agent.model)
+
+    for model_id in sorted(referenced - known_ids):
+        roles = _determine_roles(model_id, config)
+        provider_key, _, model_name = model_id.partition("/")
+
+        using_agents = []
+        for agent in config.agents:
+            agent_model = agent.model or config.default_model
+            if agent_model == model_id:
+                using_agents.append(agent_names.get(agent.id, agent.id))
+
+        blocks.append(_heading_block(2, model_id))
+        blocks.append(_text_block(f"**Model ID:** {model_name}"))
+        blocks.append(_text_block(f"**Provider:** {provider_key}"))
+        blocks.append(_text_block(f"**Role:** {', '.join(roles)}"))
+        if using_agents:
+            blocks.append(_text_block(f"**Used By:** {', '.join(using_agents)}"))
+        blocks.append(_divider_block())
 
     return blocks
 
