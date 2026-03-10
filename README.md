@@ -84,8 +84,8 @@ Sync your [OpenClaw](https://github.com/openclaw/openclaw) agent configuration a
 ```bash
 openclaw-feishu init --space-id <id> [--parent-node <token>]
 openclaw-feishu sync [--only <type>] [--force]
-openclaw-feishu pull [--only <type>]
-openclaw-feishu clone --space-id <id> [--parent-node <token>]
+openclaw-feishu pull [--only <type>] [--skip-models] [--skip-bindings]
+openclaw-feishu clone --space-id <id> [--parent-node <token>] [--skip-models] [--skip-bindings]
 ```
 
 ### Environment Variables
@@ -139,9 +139,10 @@ Sync state is stored in `~/.openclaw-feishu-sync/state.json`. This tracks wiki n
 
 6. **同步**
    ```bash
-   openclaw-feishu sync          # 推送全部
+   openclaw-feishu sync              # 推送全部
    openclaw-feishu sync --only soul  # 仅推送 SOUL.md
-   openclaw-feishu pull          # 从飞书拉取到本地
+   openclaw-feishu pull              # 从飞书拉取到本地（含模型和绑定配置）
+   openclaw-feishu pull --only models  # 仅拉取模型配置
    ```
 
 ### 需要的飞书应用权限

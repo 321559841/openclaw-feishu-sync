@@ -227,7 +227,17 @@ def pull(
     only: str = typer.Option(
         None,
         "--only",
-        help="Only pull specific type: agents|soul|instructions|tools|identity|user|heartbeat|bootstrap|memory|skills",
+        help="Only pull specific type: agents|soul|instructions|tools|identity|user|heartbeat|bootstrap|memory|skills|models|bindings",
+    ),
+    skip_models: bool = typer.Option(
+        False,
+        "--skip-models",
+        help="Skip pulling model configurations.",
+    ),
+    skip_bindings: bool = typer.Option(
+        False,
+        "--skip-bindings",
+        help="Skip pulling binding configurations.",
     ),
 ):
     """Pull data from Feishu Wiki to local OpenClaw files (Feishu → Local)."""
@@ -244,8 +254,14 @@ def pull(
 
     api = FeishuAPI(app_id, app_secret)
 
+    skip: set[str] = set()
+    if skip_models:
+        skip.add("models")
+    if skip_bindings:
+        skip.add("bindings")
+
     typer.echo("Pulling from Feishu → Local...")
-    pull_all(api, state, openclaw_dir, only=only)
+    pull_all(api, state, openclaw_dir, only=only, skip=skip)
     typer.echo(f"\n✅ Pull complete!")
 
 
@@ -278,6 +294,16 @@ def clone(
         "--parent-node",
         help="Parent node token (optional, uses space root if not set).",
     ),
+    skip_models: bool = typer.Option(
+        False,
+        "--skip-models",
+        help="Skip pulling model configurations.",
+    ),
+    skip_bindings: bool = typer.Option(
+        False,
+        "--skip-bindings",
+        help="Skip pulling binding configurations.",
+    ),
 ):
     """Clone config from Feishu Wiki to a new device.
 
@@ -292,7 +318,7 @@ def clone(
 
     from .feishu_api import FeishuAPI
     from .pull import pull_all
-    from .state import SyncState, save_state
+    from .state import NodeInfo, SyncState, save_state
 
     api = FeishuAPI(app_id, app_secret)
 
@@ -315,14 +341,29 @@ def clone(
 
     typer.echo(f"  Found {len(nodes)} nodes ({agent_count} agents)")
 
-    # 2. Build state
+    # 2. Build state — also discover Models/Bindings nodes
     state = SyncState(space_id=space_id, parent_node_token=parent_node or "")
+    for node in nodes:
+        title = node.get("title", "")
+        nt = node.get("node_token", "")
+        dt = node.get("obj_token", "")
+        if "Models" in title and nt and dt:
+            state.models_node = NodeInfo(node_token=nt, document_id=dt)
+        elif "Bindings" in title and nt and dt:
+            state.bindings_node = NodeInfo(node_token=nt, document_id=dt)
+
     save_state(state)
     typer.echo("  State saved ✓")
 
     # 3. Pull everything
+    skip: set[str] = set()
+    if skip_models:
+        skip.add("models")
+    if skip_bindings:
+        skip.add("bindings")
+
     typer.echo("\nPulling from Feishu → Local...")
-    pull_all(api, state, openclaw_dir)
+    pull_all(api, state, openclaw_dir, skip=skip)
 
     typer.echo(f"\n✅ Clone complete! Your local config has been updated from Feishu.")
 
